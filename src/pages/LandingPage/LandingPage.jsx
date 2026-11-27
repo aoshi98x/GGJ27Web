@@ -1,15 +1,17 @@
 import React from 'react'
 import './LandingPage.css'
+import SponsorsMarquee from '../../components/SponsorsMarquee/SponsorsMarquee'
 
 // Logos y assets recibidos
-import logoCodevco from './assets/images/logo-codevco.png'
-import logoIcon from './assets/images/logo-icon.png'
-import speakersBanner from './assets/images/speakers-banner.jpg'
-import mascotChill from './assets/images/mascot-fox-chill.jpg'
-import mascotHype from './assets/images/mascot-fox-hype.jpg'
+import logoCodevco from '../../assets/images/logo-codevco.png'
+import logoIcon from '../../assets/images/logo-icon.png'
+import speakersBanner from '../../assets/images/speakers-banner.jpg'
+import mascotChill from '../../assets/images/mascot-fox-chill.jpg'
+import mascotHype from '../../assets/images/mascot-fox-hype.jpg'
+import { GGJ_OFFICIAL_URL } from '../../constants/programs'
 
-export default function LandingPage() {
-  const ggjOfficialUrl = "https://globalgamejam.org/jam-sites/2027/ggj27-bogota-codevco"
+export default function LandingPage({ onGoToRegister }) {
+  const ggjOfficialUrl = GGJ_OFFICIAL_URL
 
   return (
     <div className="landing-container">
@@ -26,19 +28,19 @@ export default function LandingPage() {
           <li><a href="#venue">Sede Bogotá</a></li>
           <li><a href="#faq">Preguntas</a></li>
           <li>
-            <a 
-              href={ggjOfficialUrl} 
-              target="_blank" 
-              rel="noopener noreferrer" 
+            <a
+              href={ggjOfficialUrl}
+              target="_blank"
+              rel="noopener noreferrer"
               className="nav-cta-btn"
             >
-              Sitio Oficial GGJ
+              Sitio Global GGJ
             </a>
           </li>
         </ul>
       </header>
 
-      {/* Hero Section con la estética Wireframe / Console Card (Inspirado en Imagen 1 y Personajes) */}
+      {/* Hero Section con la estética Wireframe / Console Card */}
       <section className="hero-wrapper" id="home">
         <div className="hero-console-card">
           <div className="hero-content-col">
@@ -54,31 +56,41 @@ export default function LandingPage() {
             </h1>
 
             <p className="hero-description">
-              El evento de desarrollo y creación de videojuegos más grande del planeta llega a Bogotá. 
-              Únete a 48 horas intensivas de creatividad, diseño, música y programación junto a la 
+              El evento de desarrollo y creación de videojuegos más grande del planeta llega a Bogotá.
+              Únete a 48 horas intensivas de creatividad, diseño, música y programación junto a la
               comunidad más activa de desarrolladores de Colombia.
             </p>
 
             <div className="hero-actions">
-              <a 
-                href={ggjOfficialUrl} 
-                target="_blank" 
-                rel="noopener noreferrer" 
-                className="btn-primary"
+              {onGoToRegister && (
+                <button
+                  type="button"
+                  onClick={onGoToRegister}
+                  className="btn-primary"
+                  style={{ background: 'linear-gradient(135deg, #1d4ed8, #0284c7)' }}
+                >
+                  Inscripción Estudiantes U. Sergio Arboleda 🎓
+                </button>
+              )}
+              <a
+                href={ggjOfficialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-secondary"
               >
-                Inscribirme en GGJ Oficial 🚀
+                Sitio Oficial GGJ 🚀
               </a>
               <a href="#speakers" className="btn-secondary">
-                Postularme como Speaker 🎙️
+                Speakers 🎙️
               </a>
             </div>
           </div>
 
           <div className="hero-visual-card">
-            <img 
-              src={mascotHype} 
-              alt="Mascota GGJ27 Bogotá CODEVCO" 
-              className="hero-mascot-img" 
+            <img
+              src={mascotHype}
+              alt="Mascota GGJ27 Bogotá CODEVCO"
+              className="hero-mascot-img"
             />
             <div className="hero-floating-stat">
               <div className="stat-num">48h</div>
@@ -88,7 +100,10 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Métricas y resumen del evento */}
+      {/* Cinta continua de Patrocinadores / Aliados */}
+      <SponsorsMarquee />
+
+      {/* Métricas y resumen del evento en 2 columnas */}
       <section className="stats-strip">
         <div className="stat-box">
           <h3>48 Horas</h3>
@@ -108,14 +123,14 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Convocatoria de Speakers (Inspirado en Imagen 4 de GGJ27) */}
+      {/* Convocatoria de Speakers */}
       <section className="section" id="speakers">
         <div className="speakers-banner-card">
           <div className="speakers-text">
             <span className="section-tag">Convocatoria Abierta</span>
             <h2>Se buscan <span>speakers</span> para GGJ27</h2>
             <p style={{ color: '#cbd5e1', fontSize: '1.05rem', lineHeight: '1.6' }}>
-              ¿Tienes conocimientos o experiencia en la industria de videojuegos que quieras compartir? 
+              ¿Tienes conocimientos o experiencia en la industria de videojuegos que quieras compartir?
               Estamos calentando motores para la Global Game Jam 2027.
             </p>
 
@@ -126,10 +141,10 @@ export default function LandingPage() {
               <span className="cat-chip">• Podcast</span>
             </div>
 
-            <a 
-              href="https://globalgamejam.org/jam-sites/2027/ggj27-bogota-codevco" 
-              target="_blank" 
-              rel="noopener noreferrer" 
+            <a
+              href={ggjOfficialUrl}
+              target="_blank"
+              rel="noopener noreferrer"
               className="btn-primary"
               style={{ background: '#38bdf8', color: '#0f172a' }}
             >
@@ -193,14 +208,14 @@ export default function LandingPage() {
               Colectivo de Desarrollo de Videojuegos Colombianos
             </h3>
             <p>
-              Somos una comunidad sin ánimo de lucro dedicada a empoderar, apoyar y visibilizar el ecosistema de creación de videojuegos en Colombia. 
+              Somos una comunidad sin ánimo de lucro dedicada a empoderar, apoyar y visibilizar el ecosistema de creación de videojuegos en Colombia.
               Organizamos jams, talleres técnicos, conferencias y encuentros de networking para que nuevos creadores y estudios consolidados crezcan juntos.
             </p>
             <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-              <a 
-                href={ggjOfficialUrl} 
-                target="_blank" 
-                rel="noopener noreferrer" 
+              <a
+                href={ggjOfficialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="btn-primary"
               >
                 Conocer la sede en GGJ

@@ -87,6 +87,25 @@
   box-shadow: 0 6px 20px rgba(234, 179, 8, 0.45);
 }
 
+.nav-register-btn {
+  background: rgba(56, 189, 248, 0.15);
+  color: #38bdf8 !important;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  transition: all 0.2s ease;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.nav-register-btn:hover {
+  background: #38bdf8;
+  color: #0f172a !important;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 15px rgba(56, 189, 248, 0.4);
+}
+
 /* HERO SECTION CON ESTILO WIREFRAME & GAMING HYBRID */
 .hero-wrapper {
   max-width: 1250px;
@@ -281,13 +300,13 @@
   color: #475569;
 }
 
-/* STATS BAR */
+/* STATS BAR - 2 COLUMNAS FIJAS */
 .stats-strip {
   max-width: 1200px;
   margin: 0 auto 5rem auto;
   padding: 0 1.5rem;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(2, 1fr);
   gap: 1.5rem;
 }
 
@@ -296,7 +315,7 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(10px);
   border-radius: var(--radius-sm);
-  padding: 1.8rem;
+  padding: 2.2rem 2rem;
   text-align: center;
   transition: transform 0.2s, border-color 0.2s;
 }
@@ -655,6 +674,9 @@
     grid-template-columns: 1fr;
     padding: 2rem;
     gap: 2rem;
+  }
+  .stats-strip {
+    grid-template-columns: 1fr;
   }
   .speakers-banner-card {
     grid-template-columns: 1fr;
