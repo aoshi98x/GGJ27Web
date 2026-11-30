@@ -267,7 +267,7 @@ export default function RegistrationForm({ onBack }) {
           </div>
           <h1 className="reg-main-title">
             Inscripción para Estudiantes <br />
-            <span>GGJ27 Bogotá - CODEVCO</span>
+            <span>Global Game Jam 2027 Bogotá - CODEVCO</span>
           </h1>
           <p className="reg-subtitle">
             Diligencia el siguiente formulario para reservar tu cupo presencial en las instalaciones

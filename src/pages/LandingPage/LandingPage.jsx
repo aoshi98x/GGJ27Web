@@ -10,7 +10,7 @@ import mascotChill from '../../assets/images/mascot-fox-chill.jpg'
 import mascotHype from '../../assets/images/mascot-fox-hype.jpg'
 import { GGJ_OFFICIAL_URL } from '../../constants/programs'
 
-export default function LandingPage({ onGoToRegister }) {
+export default function LandingPage({ onGoToRegister, onGoToAdmin }) {
   const ggjOfficialUrl = GGJ_OFFICIAL_URL
 
   return (
@@ -290,7 +290,25 @@ export default function LandingPage({ onGoToRegister }) {
 
         <div className="footer-bottom">
           <p>© 2027 GGJ Bogotá - CODEVCO (Colectivo de Desarrollo de Videojuegos Colombianos).</p>
-          <p>Configurado y optimizado para despliegue en GitHub Pages.</p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+            <p>Configurado y optimizado para despliegue en GitHub Pages.</p>
+            {onGoToAdmin && (
+              <button 
+                type="button" 
+                onClick={onGoToAdmin} 
+                style={{ 
+                  background: 'none', 
+                  border: 'none', 
+                  color: '#64748b', 
+                  fontSize: '0.8rem', 
+                  cursor: 'pointer',
+                  textDecoration: 'underline'
+                }}
+              >
+                Acceso Admin 🔐
+              </button>
+            )}
+          </div>
         </div>
       </footer>
     </div>

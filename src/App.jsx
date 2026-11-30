@@ -1,15 +1,24 @@
 import React, { useState, useEffect } from 'react'
 import LandingPage from './pages/LandingPage/LandingPage'
 import RegistrationForm from './pages/RegistrationForm/RegistrationForm'
+import AdminDashboard from './pages/AdminDashboard/AdminDashboard'
 
 function App() {
-  const [currentView, setCurrentView] = useState(() => {
-    return window.location.hash === '#registro' ? 'register' : 'landing'
-  })
+  const getInitialView = () => {
+    const hash = window.location.hash
+    if (hash === '#admin') return 'admin'
+    if (hash === '#registro') return 'register'
+    return 'landing'
+  }
+
+  const [currentView, setCurrentView] = useState(getInitialView)
 
   useEffect(() => {
     const handleHashChange = () => {
-      if (window.location.hash === '#registro') {
+      const hash = window.location.hash
+      if (hash === '#admin') {
+        setCurrentView('admin')
+      } else if (hash === '#registro') {
         setCurrentView('register')
       } else {
         setCurrentView('landing')
@@ -25,6 +34,12 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  const navigateToAdmin = () => {
+    window.location.hash = 'admin'
+    setCurrentView('admin')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   const navigateToLanding = () => {
     window.location.hash = ''
     setCurrentView('landing')
@@ -33,10 +48,12 @@ function App() {
 
   return (
     <main>
-      {currentView === 'register' ? (
+      {currentView === 'admin' ? (
+        <AdminDashboard onBack={navigateToLanding} />
+      ) : currentView === 'register' ? (
         <RegistrationForm onBack={navigateToLanding} />
       ) : (
-        <LandingPage onGoToRegister={navigateToRegister} />
+        <LandingPage onGoToRegister={navigateToRegister} onGoToAdmin={navigateToAdmin} />
       )}
     </main>
   )
