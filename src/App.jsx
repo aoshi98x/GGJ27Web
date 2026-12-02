@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import LandingPage from './pages/LandingPage/LandingPage'
 import RegistrationForm from './pages/RegistrationForm/RegistrationForm'
+import GeneralRegistrationForm from './pages/GeneralRegistrationForm/GeneralRegistrationForm'
 import AdminDashboard from './pages/AdminDashboard/AdminDashboard'
 
 function App() {
@@ -8,6 +9,7 @@ function App() {
     const hash = window.location.hash
     if (hash === '#admin') return 'admin'
     if (hash === '#registro') return 'register'
+    if (hash === '#registro-general') return 'register-general'
     return 'landing'
   }
 
@@ -20,6 +22,8 @@ function App() {
         setCurrentView('admin')
       } else if (hash === '#registro') {
         setCurrentView('register')
+      } else if (hash === '#registro-general') {
+        setCurrentView('register-general')
       } else {
         setCurrentView('landing')
       }
@@ -31,6 +35,12 @@ function App() {
   const navigateToRegister = () => {
     window.location.hash = 'registro'
     setCurrentView('register')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const navigateToGeneralRegister = () => {
+    window.location.hash = 'registro-general'
+    setCurrentView('register-general')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -52,8 +62,14 @@ function App() {
         <AdminDashboard onBack={navigateToLanding} />
       ) : currentView === 'register' ? (
         <RegistrationForm onBack={navigateToLanding} />
+      ) : currentView === 'register-general' ? (
+        <GeneralRegistrationForm onBack={navigateToLanding} />
       ) : (
-        <LandingPage onGoToRegister={navigateToRegister} onGoToAdmin={navigateToAdmin} />
+        <LandingPage
+          onGoToRegister={navigateToRegister}
+          onGoToGeneralRegister={navigateToGeneralRegister}
+          onGoToAdmin={navigateToAdmin}
+        />
       )}
     </main>
   )

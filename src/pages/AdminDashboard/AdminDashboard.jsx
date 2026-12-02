@@ -1,9 +1,15 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import './AdminDashboard.css'
 import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient'
-import { SERGIO_ARBOLEDA_PROGRAMS, TECHNICAL_AREAS } from '../../constants/programs'
+import {
+  SERGIO_ARBOLEDA_PROGRAMS,
+  OCCUPATION_OPTIONS,
+  TECHNICAL_AREAS,
+  capitalizeFirstOnly,
+} from '../../constants/programs'
 
 import logoSergioArboleda from '../../assets/images/logo-sergio-arboleda.png'
+import logoGGJ from '../../assets/images/logo-ggj.png'
 import logoCodevco from '../../assets/images/logo-codevco.png'
 
 const ENV_ADMIN_USER = import.meta.env.VITE_ADMIN_USER || 'admin'
@@ -11,14 +17,6 @@ const ENV_ADMIN_PASSWORD = import.meta.env.VITE_ADMIN_PASSWORD || 'Admin.2027*+'
 
 const ENV_COLAB_USER = import.meta.env.VITE_COLAB_USER || 'colab'
 const ENV_COLAB_PASSWORD = import.meta.env.VITE_COLAB_PASSWORD || 'Colab.2027*+'
-
-// Capitalizar: Primera letra mayúscula, resto minúsculas
-const capitalize = (str) => {
-  if (!str) return ''
-  const t = str.trim()
-  if (!t) return ''
-  return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase()
-}
 
 const initialModalForm = {
   id: null,
@@ -29,8 +27,16 @@ const initialModalForm = {
   autorizacion_padres: false,
   email: '',
   telefono: '',
+  // Campos Sergio Arboleda
   programa: SERGIO_ARBOLEDA_PROGRAMS[0],
   otro_programa: '',
+  // Campos Registro General
+  ocupacion: 'estudiante',
+  institucion: '',
+  carrera: '',
+  cargo: '',
+  ocupacion_detalle: '',
+  // Comunes
   areas_tecnicas: [],
   otro_rol: '',
   participo_antes: false,
@@ -51,7 +57,9 @@ export default function AdminDashboard({ onBack }) {
 
   const isAuthenticated = Boolean(userRole)
   const isAdmin = userRole === 'admin'
-  const isColab = userRole === 'colab'
+
+  // Pestaña activa: 'sergio' (U. Sergio Arboleda) | 'general' (Externos)
+  const [activeTab, setActiveTab] = useState('sergio')
 
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -65,6 +73,7 @@ export default function AdminDashboard({ onBack }) {
   // Filtros
   const [searchTerm, setSearchTerm] = useState('')
   const [filterPrograma, setFilterPrograma] = useState('')
+  const [filterOcupacion, setFilterOcupacion] = useState('')
   const [filterMayoriaEdad, setFilterMayoriaEdad] = useState('')
   const [filterParticipo, setFilterParticipo] = useState('')
   const [filterArea, setFilterArea] = useState('')
@@ -109,8 +118,8 @@ export default function AdminDashboard({ onBack }) {
     sessionStorage.removeItem('ggj27_user_secret')
   }
 
-  // Carga de datos
-  const loadRecords = async () => {
+  // Carga de datos según pestaña activa
+  const loadRecords = useCallback(async () => {
     setLoading(true)
     setFetchError(null)
 
@@ -120,16 +129,18 @@ export default function AdminDashboard({ onBack }) {
       return
     }
 
+    const rpcName = activeTab === 'general' ? 'get_inscripciones_generales_admin' : 'get_inscripciones_admin'
+    const tableName = activeTab === 'general' ? 'inscripciones_generales' : 'inscripciones_sergio_arboleda'
+
     try {
       const secretToUse = activePassword || (userRole === 'admin' ? ENV_ADMIN_PASSWORD : ENV_COLAB_PASSWORD)
-      const { data, error } = await supabase.rpc('get_inscripciones_admin', {
+      const { data, error } = await supabase.rpc(rpcName, {
         p_secret: secretToUse,
       })
 
       if (error) {
-        // Fallback SELECT
         const { data: fallbackData, error: fallbackError } = await supabase
-          .from('inscripciones_sergio_arboleda')
+          .from(tableName)
           .select('*')
           .order('created_at', { ascending: false })
 
@@ -140,23 +151,40 @@ export default function AdminDashboard({ onBack }) {
       }
     } catch (err) {
       console.error('Error cargando respuestas:', err)
-      setFetchError('No se pudieron cargar las inscripciones. Recuerda ejecutar el script SQL actualizado en Supabase.')
+      setFetchError(
+        `No se pudieron cargar las inscripciones de ${
+          activeTab === 'general' ? 'Registro General' : 'Sergio Arboleda'
+        }. Recuerda ejecutar el script SQL actualizado en Supabase.`
+      )
+      setRecords([])
     } finally {
       setLoading(false)
     }
-  }
+  }, [activeTab, activePassword, userRole])
 
   useEffect(() => {
     if (isAuthenticated) {
       loadRecords()
     }
-  }, [isAuthenticated])
+  }, [isAuthenticated, loadRecords])
+
+  const handleTabSwitch = (tab) => {
+    if (tab === activeTab) return
+    setActiveTab(tab)
+    setSearchTerm('')
+    setFilterPrograma('')
+    setFilterOcupacion('')
+    setFilterMayoriaEdad('')
+    setFilterParticipo('')
+    setFilterArea('')
+  }
 
   // Abrir modal de creación
   const openCreateModal = () => {
     setModalForm({
       ...initialModalForm,
       programa: SERGIO_ARBOLEDA_PROGRAMS[0],
+      ocupacion: 'estudiante',
     })
     setModalError(null)
     setModalMode('create')
@@ -175,6 +203,11 @@ export default function AdminDashboard({ onBack }) {
       telefono: rec.telefono || '',
       programa: rec.programa || SERGIO_ARBOLEDA_PROGRAMS[0],
       otro_programa: rec.otro_programa || '',
+      ocupacion: rec.ocupacion || 'estudiante',
+      institucion: rec.institucion || '',
+      carrera: rec.carrera || '',
+      cargo: rec.cargo || '',
+      ocupacion_detalle: rec.ocupacion_detalle || '',
       areas_tecnicas: rec.areas_tecnicas || [],
       otro_rol: rec.otro_rol || '',
       participo_antes: Boolean(rec.participo_antes),
@@ -207,7 +240,7 @@ export default function AdminDashboard({ onBack }) {
       }
 
       if (name === 'otro_rol') {
-        next.otro_rol = capitalize(value)
+        next.otro_rol = capitalizeFirstOnly(value)
       }
 
       return next
@@ -250,31 +283,57 @@ export default function AdminDashboard({ onBack }) {
     setModalSubmitting(true)
 
     try {
-      const payload = {
-        p_secret: ENV_ADMIN_PASSWORD,
-        p_id: modalForm.id, // null si es create, uuid si es edit
-        p_nombres: modalForm.nombres.trim(),
-        p_apellidos: modalForm.apellidos.trim(),
-        p_edad: edadNum,
-        p_es_mayor_edad: edadNum >= 18,
-        p_autorizacion_padres: edadNum < 18 ? modalForm.autorizacion_padres : false,
-        p_email: modalForm.email.trim().toLowerCase(),
-        p_telefono: modalForm.telefono.trim().replace(/\s+/g, ''),
-        p_programa: modalForm.programa,
-        p_otro_programa: modalForm.programa === 'Otro programa / Doble titulación' ? modalForm.otro_programa.trim() : null,
-        p_areas_tecnicas: modalForm.areas_tecnicas,
-        p_otro_rol: modalForm.otro_rol ? capitalize(modalForm.otro_rol) : null,
-        p_participo_antes: modalForm.participo_antes,
-        p_experiencia_detalle: modalForm.participo_antes ? modalForm.experiencia_detalle.trim() : null,
-        p_acepta_terminos: modalForm.acepta_terminos,
-        p_acepta_comunicaciones_sponsors: modalForm.acepta_comunicaciones_sponsors,
-        p_estado: modalForm.estado,
-      }
+      if (activeTab === 'general') {
+        const payload = {
+          p_secret: ENV_ADMIN_PASSWORD,
+          p_id: modalForm.id,
+          p_nombres: modalForm.nombres.trim(),
+          p_apellidos: modalForm.apellidos.trim(),
+          p_edad: edadNum,
+          p_es_mayor_edad: edadNum >= 18,
+          p_autorizacion_padres: edadNum < 18 ? modalForm.autorizacion_padres : false,
+          p_email: modalForm.email.trim().toLowerCase(),
+          p_telefono: modalForm.telefono.trim().replace(/\s+/g, ''),
+          p_ocupacion: modalForm.ocupacion,
+          p_institucion: modalForm.ocupacion === 'estudiante' ? modalForm.institucion.trim() : null,
+          p_carrera: modalForm.ocupacion === 'estudiante' ? modalForm.carrera.trim() : null,
+          p_cargo: modalForm.ocupacion === 'empleado' ? modalForm.cargo.trim() : null,
+          p_ocupacion_detalle: modalForm.ocupacion === 'independiente' ? modalForm.ocupacion_detalle.trim() : null,
+          p_areas_tecnicas: modalForm.areas_tecnicas,
+          p_otro_rol: modalForm.otro_rol ? capitalizeFirstOnly(modalForm.otro_rol) : null,
+          p_participo_antes: modalForm.participo_antes,
+          p_experiencia_detalle: modalForm.participo_antes ? modalForm.experiencia_detalle.trim() : null,
+          p_acepta_terminos: modalForm.acepta_terminos,
+          p_acepta_comunicaciones_sponsors: modalForm.acepta_comunicaciones_sponsors,
+          p_estado: modalForm.estado,
+        }
 
-      const { data, error } = await supabase.rpc('save_inscripcion_admin', payload)
+        const { error } = await supabase.rpc('save_inscripcion_general_admin', payload)
+        if (error) throw error
+      } else {
+        const payload = {
+          p_secret: ENV_ADMIN_PASSWORD,
+          p_id: modalForm.id,
+          p_nombres: modalForm.nombres.trim(),
+          p_apellidos: modalForm.apellidos.trim(),
+          p_edad: edadNum,
+          p_es_mayor_edad: edadNum >= 18,
+          p_autorizacion_padres: edadNum < 18 ? modalForm.autorizacion_padres : false,
+          p_email: modalForm.email.trim().toLowerCase(),
+          p_telefono: modalForm.telefono.trim().replace(/\s+/g, ''),
+          p_programa: modalForm.programa,
+          p_otro_programa: modalForm.programa === 'Otro programa / Doble titulación' ? modalForm.otro_programa.trim() : null,
+          p_areas_tecnicas: modalForm.areas_tecnicas,
+          p_otro_rol: modalForm.otro_rol ? capitalizeFirstOnly(modalForm.otro_rol) : null,
+          p_participo_antes: modalForm.participo_antes,
+          p_experiencia_detalle: modalForm.participo_antes ? modalForm.experiencia_detalle.trim() : null,
+          p_acepta_terminos: modalForm.acepta_terminos,
+          p_acepta_comunicaciones_sponsors: modalForm.acepta_comunicaciones_sponsors,
+          p_estado: modalForm.estado,
+        }
 
-      if (error) {
-        throw error
+        const { error } = await supabase.rpc('save_inscripcion_admin', payload)
+        if (error) throw error
       }
 
       setActionSuccess(modalMode === 'create' ? '¡Participante creado con éxito!' : '¡Participante actualizado con éxito!')
@@ -294,8 +353,10 @@ export default function AdminDashboard({ onBack }) {
     if (!recordToDelete) return
     setDeleteSubmitting(true)
 
+    const rpcName = activeTab === 'general' ? 'delete_inscripcion_general_admin' : 'delete_inscripcion_admin'
+
     try {
-      const { error } = await supabase.rpc('delete_inscripcion_admin', {
+      const { error } = await supabase.rpc(rpcName, {
         p_secret: ENV_ADMIN_PASSWORD,
         p_id: recordToDelete.id,
       })
@@ -322,13 +383,18 @@ export default function AdminDashboard({ onBack }) {
         const fullName = `${r.nombres || ''} ${r.apellidos || ''}`.toLowerCase()
         const email = (r.email || '').toLowerCase()
         const telefono = (r.telefono || '').toLowerCase()
-        if (!fullName.includes(query) && !email.includes(query) && !telefono.includes(query)) {
+        const extra = `${r.institucion || ''} ${r.carrera || ''} ${r.cargo || ''} ${r.ocupacion_detalle || ''}`.toLowerCase()
+        if (!fullName.includes(query) && !email.includes(query) && !telefono.includes(query) && !extra.includes(query)) {
           return false
         }
       }
 
-      if (filterPrograma) {
+      if (activeTab === 'sergio' && filterPrograma) {
         if (r.programa !== filterPrograma) return false
+      }
+
+      if (activeTab === 'general' && filterOcupacion) {
+        if (r.ocupacion !== filterOcupacion) return false
       }
 
       if (filterMayoriaEdad === 'mayor' && !r.es_mayor_edad) return false
@@ -348,55 +414,62 @@ export default function AdminDashboard({ onBack }) {
 
       return true
     })
-  }, [records, searchTerm, filterPrograma, filterMayoriaEdad, filterParticipo, filterArea])
+  }, [records, activeTab, searchTerm, filterPrograma, filterOcupacion, filterMayoriaEdad, filterParticipo, filterArea])
 
   // Exportar a CSV
   const exportToCSV = () => {
     if (filteredRecords.length === 0) return
 
-    const headers = [
-      'Fecha',
-      'Nombres',
-      'Apellidos',
-      'Edad',
-      'Mayor de Edad',
-      'Autorización Padres',
-      'Email',
-      'Teléfono',
-      'Programa',
-      'Otro Programa',
-      'Áreas Técnicas',
-      'Otro Rol',
-      'Participó Antes',
-      'Experiencia Detalle',
-      'Estado',
-      'Acepta Sponsors',
-    ]
+    const commonStart = ['Fecha', 'Nombres', 'Apellidos', 'Edad', 'Mayor de Edad', 'Autorización Padres', 'Email', 'Teléfono']
+    const specificHeaders =
+      activeTab === 'general'
+        ? ['Ocupación', 'Institución', 'Carrera', 'Cargo', 'Ocupación Independiente']
+        : ['Programa', 'Otro Programa']
+    const commonEnd = ['Áreas Técnicas', 'Otro Rol', 'Participó Antes', 'Experiencia Detalle', 'Estado', 'Acepta Sponsors']
 
-    const rows = filteredRecords.map((r) => [
-      new Date(r.created_at).toLocaleString(),
-      `"${(r.nombres || '').replace(/"/g, '""')}"`,
-      `"${(r.apellidos || '').replace(/"/g, '""')}"`,
-      r.edad,
-      r.es_mayor_edad ? 'Sí' : 'No',
-      r.autorizacion_padres ? 'Sí' : 'No',
-      r.email,
-      r.telefono,
-      `"${(r.programa || '').replace(/"/g, '""')}"`,
-      `"${(r.otro_programa || '').replace(/"/g, '""')}"`,
-      `"${(r.areas_tecnicas || []).join(', ')}"`,
-      `"${(r.otro_rol || '').replace(/"/g, '""')}"`,
-      r.participo_antes ? 'Sí' : 'No',
-      `"${(r.experiencia_detalle || '').replace(/"/g, '""')}"`,
-      r.estado || 'confirmado',
-      r.acepta_comunicaciones_sponsors ? 'Sí' : 'No',
-    ])
+    const headers = [...commonStart, ...specificHeaders, ...commonEnd]
+
+    const rows = filteredRecords.map((r) => {
+      const start = [
+        new Date(r.created_at).toLocaleString(),
+        `"${(r.nombres || '').replace(/"/g, '""')}"`,
+        `"${(r.apellidos || '').replace(/"/g, '""')}"`,
+        r.edad,
+        r.es_mayor_edad ? 'Sí' : 'No',
+        r.autorizacion_padres ? 'Sí' : 'No',
+        r.email,
+        r.telefono,
+      ]
+      const mid =
+        activeTab === 'general'
+          ? [
+              r.ocupacion || '',
+              `"${(r.institucion || '').replace(/"/g, '""')}"`,
+              `"${(r.carrera || '').replace(/"/g, '""')}"`,
+              `"${(r.cargo || '').replace(/"/g, '""')}"`,
+              `"${(r.ocupacion_detalle || '').replace(/"/g, '""')}"`,
+            ]
+          : [
+              `"${(r.programa || '').replace(/"/g, '""')}"`,
+              `"${(r.otro_programa || '').replace(/"/g, '""')}"`,
+            ]
+      const end = [
+        `"${(r.areas_tecnicas || []).join(', ')}"`,
+        `"${(r.otro_rol || '').replace(/"/g, '""')}"`,
+        r.participo_antes ? 'Sí' : 'No',
+        `"${(r.experiencia_detalle || '').replace(/"/g, '""')}"`,
+        r.estado || 'confirmado',
+        r.acepta_comunicaciones_sponsors ? 'Sí' : 'No',
+      ]
+      return [...start, ...mid, ...end]
+    })
 
     const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n')
     const encodedUri = encodeURI(csvContent)
     const link = document.createElement('a')
     link.setAttribute('href', encodedUri)
-    link.setAttribute('download', `inscripciones_ggj27_sergio_arboleda_${new Date().toISOString().slice(0, 10)}.csv`)
+    const filePrefix = activeTab === 'general' ? 'inscripciones_ggj27_general' : 'inscripciones_ggj27_sergio_arboleda'
+    link.setAttribute('download', `${filePrefix}_${new Date().toISOString().slice(0, 10)}.csv`)
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
@@ -472,7 +545,11 @@ export default function AdminDashboard({ onBack }) {
             ← Volver al Sitio
           </button>
           <div className="admin-brand-info">
-            <img src={logoSergioArboleda} alt="Sergio Arboleda" className="admin-badge-img" />
+            <img
+              src={activeTab === 'general' ? logoGGJ : logoSergioArboleda}
+              alt={activeTab === 'general' ? 'Global Game Jam' : 'Sergio Arboleda'}
+              className="admin-badge-img"
+            />
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <h3>Panel de Inscripciones GGJ27</h3>
@@ -480,7 +557,11 @@ export default function AdminDashboard({ onBack }) {
                   {isAdmin ? 'ADMINISTRADOR' : 'COLABORADOR (SOLO LECTURA)'}
                 </span>
               </div>
-              <p>Sede Universidad Sergio Arboleda & CODEVCO</p>
+              <p>
+                {activeTab === 'general'
+                  ? 'Registro General (Externos) — GGJ27 Codevco Bogotá'
+                  : 'Sede Universidad Sergio Arboleda & CODEVCO'}
+              </p>
             </div>
           </div>
         </div>
@@ -502,6 +583,24 @@ export default function AdminDashboard({ onBack }) {
           </button>
         </div>
       </header>
+
+      {/* Selector de tabla (Estudiantes Sergio Arboleda vs Registro General) */}
+      <nav className="admin-tabs-bar" aria-label="Selector de base de inscripciones">
+        <button
+          type="button"
+          className={`admin-tab-btn ${activeTab === 'sergio' ? 'active' : ''}`}
+          onClick={() => handleTabSwitch('sergio')}
+        >
+          🎓 Estudiantes U. Sergio Arboleda
+        </button>
+        <button
+          type="button"
+          className={`admin-tab-btn ${activeTab === 'general' ? 'active' : ''}`}
+          onClick={() => handleTabSwitch('general')}
+        >
+          🌍 Registro General (Externos)
+        </button>
+      </nav>
 
       {/* Alerta de acción exitosa */}
       {actionSuccess && (
@@ -545,26 +644,44 @@ export default function AdminDashboard({ onBack }) {
       {/* Barra de Filtros */}
       <section className="admin-filters-panel">
         <div className="filter-group search">
-          <label>Buscar por Estudiante:</label>
+          <label>Buscar Participante:</label>
           <input
             type="text"
-            placeholder="Buscar por nombre, email o celular..."
+            placeholder={
+              activeTab === 'general'
+                ? 'Buscar por nombre, email, celular, institución o cargo...'
+                : 'Buscar por nombre, email o celular...'
+            }
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
 
-        <div className="filter-group">
-          <label>Programa:</label>
-          <select value={filterPrograma} onChange={(e) => setFilterPrograma(e.target.value)}>
-            <option value="">Todos los programas</option>
-            {SERGIO_ARBOLEDA_PROGRAMS.map((prog, idx) => (
-              <option key={idx} value={prog}>
-                {prog}
-              </option>
-            ))}
-          </select>
-        </div>
+        {activeTab === 'sergio' ? (
+          <div className="filter-group">
+            <label>Programa:</label>
+            <select value={filterPrograma} onChange={(e) => setFilterPrograma(e.target.value)}>
+              <option value="">Todos los programas</option>
+              {SERGIO_ARBOLEDA_PROGRAMS.map((prog, idx) => (
+                <option key={idx} value={prog}>
+                  {prog}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : (
+          <div className="filter-group">
+            <label>Ocupación:</label>
+            <select value={filterOcupacion} onChange={(e) => setFilterOcupacion(e.target.value)}>
+              <option value="">Todas las ocupaciones</option>
+              {OCCUPATION_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <div className="filter-group">
           <label>Mayoría de Edad:</label>
@@ -601,13 +718,16 @@ export default function AdminDashboard({ onBack }) {
       {/* Tabla de Resultados */}
       <section className="admin-table-container">
         <div className="admin-table-header-info">
-          <span>Mostrando <strong>{filteredRecords.length}</strong> de <strong>{records.length}</strong> participantes</span>
-          {(searchTerm || filterPrograma || filterMayoriaEdad || filterParticipo || filterArea) && (
+          <span>
+            Mostrando <strong>{filteredRecords.length}</strong> de <strong>{records.length}</strong> participantes
+          </span>
+          {(searchTerm || filterPrograma || filterOcupacion || filterMayoriaEdad || filterParticipo || filterArea) && (
             <button
               className="admin-clear-filters"
               onClick={() => {
                 setSearchTerm('')
                 setFilterPrograma('')
+                setFilterOcupacion('')
                 setFilterMayoriaEdad('')
                 setFilterParticipo('')
                 setFilterArea('')
@@ -622,10 +742,10 @@ export default function AdminDashboard({ onBack }) {
           <table className="admin-data-table">
             <thead>
               <tr>
-                <th>Estudiante</th>
+                <th>Participante</th>
                 <th>Edad / Condición</th>
                 <th>Contacto</th>
-                <th>Programa</th>
+                <th>{activeTab === 'general' ? 'Ocupación / Perfil' : 'Programa'}</th>
                 <th>Roles / Áreas</th>
                 <th>¿Jam Previa?</th>
                 <th>Estado</th>
@@ -679,12 +799,29 @@ export default function AdminDashboard({ onBack }) {
                       </div>
                     </td>
                     <td>
-                      <div className="table-program-cell">
-                        <span>{item.programa}</span>
-                        {item.otro_programa && (
-                          <small className="sub-program">{item.otro_programa}</small>
-                        )}
-                      </div>
+                      {activeTab === 'general' ? (
+                        <div className="table-program-cell">
+                          <span className="occ-pill">{capitalizeFirstOnly(item.ocupacion)}</span>
+                          {item.ocupacion === 'estudiante' && (
+                            <small className="sub-program">
+                              {item.institucion} — {item.carrera}
+                            </small>
+                          )}
+                          {item.ocupacion === 'empleado' && (
+                            <small className="sub-program">Cargo: {item.cargo}</small>
+                          )}
+                          {item.ocupacion === 'independiente' && (
+                            <small className="sub-program">{item.ocupacion_detalle}</small>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="table-program-cell">
+                          <span>{item.programa}</span>
+                          {item.otro_programa && (
+                            <small className="sub-program">{item.otro_programa}</small>
+                          )}
+                        </div>
+                      )}
                     </td>
                     <td>
                       <div className="table-roles-cell">
@@ -754,7 +891,7 @@ export default function AdminDashboard({ onBack }) {
             <div className="admin-modal-header">
               <div>
                 <span className="admin-badge">
-                  {modalMode === 'create' ? 'NUEVO REGISTRO' : 'MODIFICAR DATOS'}
+                  {modalMode === 'create' ? 'NUEVO REGISTRO' : 'MODIFICAR DATOS'} ({activeTab === 'general' ? 'GENERAL' : 'SERGIO ARBOLEDA'})
                 </span>
                 <h3>{modalMode === 'create' ? 'Inscribir Nuevo Participante' : `Editar a ${modalForm.nombres}`}</h3>
               </div>
@@ -862,28 +999,96 @@ export default function AdminDashboard({ onBack }) {
                 </div>
               </div>
 
-              <div className="admin-field">
-                <label>Programa Académico (Sergio Arboleda) *</label>
-                <select name="programa" value={modalForm.programa} onChange={handleModalInputChange}>
-                  {SERGIO_ARBOLEDA_PROGRAMS.map((prog, idx) => (
-                    <option key={idx} value={prog}>
-                      {prog}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {activeTab === 'general' ? (
+                <>
+                  <div className="admin-field">
+                    <label>Ocupación *</label>
+                    <select name="ocupacion" value={modalForm.ocupacion} onChange={handleModalInputChange}>
+                      {OCCUPATION_OPTIONS.map((opt) => (
+                        <option key={opt.id} value={opt.id}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-              {modalForm.programa === 'Otro programa / Doble titulación' && (
-                <div className="admin-field">
-                  <label>Especificar Carrera / Doble titulación</label>
-                  <input
-                    type="text"
-                    name="otro_programa"
-                    value={modalForm.otro_programa}
-                    onChange={handleModalInputChange}
-                    placeholder="Nombre del programa alterno..."
-                  />
-                </div>
+                  {modalForm.ocupacion === 'estudiante' && (
+                    <div className="form-row-2">
+                      <div className="admin-field">
+                        <label>Institución *</label>
+                        <input
+                          type="text"
+                          name="institucion"
+                          value={modalForm.institucion}
+                          onChange={handleModalInputChange}
+                          placeholder="Nombre de la institución..."
+                        />
+                      </div>
+                      <div className="admin-field">
+                        <label>Carrera *</label>
+                        <input
+                          type="text"
+                          name="carrera"
+                          value={modalForm.carrera}
+                          onChange={handleModalInputChange}
+                          placeholder="Nombre de la carrera..."
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {modalForm.ocupacion === 'empleado' && (
+                    <div className="admin-field">
+                      <label>Cargo *</label>
+                      <input
+                        type="text"
+                        name="cargo"
+                        value={modalForm.cargo}
+                        onChange={handleModalInputChange}
+                        placeholder="Cargo actual..."
+                      />
+                    </div>
+                  )}
+
+                  {modalForm.ocupacion === 'independiente' && (
+                    <div className="admin-field">
+                      <label>Ocupación (Independiente) *</label>
+                      <input
+                        type="text"
+                        name="ocupacion_detalle"
+                        value={modalForm.ocupacion_detalle}
+                        onChange={handleModalInputChange}
+                        placeholder="Actividad independiente..."
+                      />
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="admin-field">
+                    <label>Programa Académico (Sergio Arboleda) *</label>
+                    <select name="programa" value={modalForm.programa} onChange={handleModalInputChange}>
+                      {SERGIO_ARBOLEDA_PROGRAMS.map((prog, idx) => (
+                        <option key={idx} value={prog}>
+                          {prog}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {modalForm.programa === 'Otro programa / Doble titulación' && (
+                    <div className="admin-field">
+                      <label>Especificar Carrera / Doble titulación</label>
+                      <input
+                        type="text"
+                        name="otro_programa"
+                        value={modalForm.otro_programa}
+                        onChange={handleModalInputChange}
+                        placeholder="Nombre del programa alterno..."
+                      />
+                    </div>
+                  )}
+                </>
               )}
 
               <div className="admin-field">

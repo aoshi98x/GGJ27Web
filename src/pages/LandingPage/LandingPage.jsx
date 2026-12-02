@@ -10,7 +10,7 @@ import mascotChill from '../../assets/images/mascot-fox-chill.jpg'
 import mascotHype from '../../assets/images/mascot-fox-hype.jpg'
 import { GGJ_OFFICIAL_URL } from '../../constants/programs'
 
-export default function LandingPage({ onGoToRegister, onGoToAdmin }) {
+export default function LandingPage({ onGoToRegister, onGoToGeneralRegister, onGoToAdmin }) {
   const ggjOfficialUrl = GGJ_OFFICIAL_URL
 
   return (
@@ -70,6 +70,16 @@ export default function LandingPage({ onGoToRegister, onGoToAdmin }) {
                   style={{ background: 'linear-gradient(135deg, #1d4ed8, #0284c7)' }}
                 >
                   Inscripción Estudiantes U. Sergio Arboleda 🎓
+                </button>
+              )}
+              {onGoToGeneralRegister && (
+                <button
+                  type="button"
+                  onClick={onGoToGeneralRegister}
+                  className="btn-primary"
+                  style={{ background: 'linear-gradient(135deg, #ca8a04, #ea580c)' }}
+                >
+                  Registro General (Externos) 🌍
                 </button>
               )}
               <a

@@ -40,6 +40,12 @@ export const SERGIO_ARBOLEDA_PROGRAMS = [
   "Otro programa / Doble titulación"
 ]
 
+export const OCCUPATION_OPTIONS = [
+  { id: 'estudiante', label: 'Estudiante' },
+  { id: 'empleado', label: 'Empleado' },
+  { id: 'independiente', label: 'Independiente' },
+]
+
 export const TECHNICAL_AREAS = [
   { id: 'prog', label: 'Programación / Desarrollo (Unity, Godot, Unreal, Web, etc.)' },
   { id: 'art2d', label: 'Arte 2D / Ilustración / Concept Art / Pixel Art' },
@@ -53,3 +59,15 @@ export const TECHNICAL_AREAS = [
 export const GGJ_OFFICIAL_URL = "https://globalgamejam.org/jam-sites/2027/ggj27-bogota-codevco"
 export const GGJ_POLICIES_URL = "https://globalgamejam.org/policies"
 export const LEY_1581_URL = "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=49981"
+
+export const capitalizeFirstOnly = (text) => {
+  if (!text) return ''
+  const trimmed = text.trim()
+  if (!trimmed) return ''
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase()
+}
+
+export const formatFirstUpperRestLowerLive = (rawValue) => {
+  if (!rawValue) return ''
+  return rawValue.charAt(0).toUpperCase() + rawValue.slice(1).toLowerCase()
+}
